@@ -138,18 +138,29 @@ void DashboardViewModel::startSync()
 void DashboardViewModel::testConnection()
 {
     const auto cfg = currentServerConfig();
-    appendLogLine(tr("Testing SSH/SFTP connection to %1:%2...").arg(cfg.host).arg(cfg.port));
+    m_deployStatusMessage = tr("Testing SSH/SFTP connection to %1:%2...").arg(cfg.host).arg(cfg.port);
+    m_deployStatusOk = true;
+    emit deployStatusChanged();
+    appendLogLine(m_deployStatusMessage);
 
     (void)QtConcurrent::run([this, cfg]() {
         try {
             const bool ok = m_uploader.testConnection(cfg);
-            QMetaObject::invokeMethod(this, [this, ok]() {
-                appendLogLine(ok ? tr("Connection successful.") : tr("Connection failed."));
+            QMetaObject::invokeMethod(this, [this, ok, cfg]() {
+                m_deployStatusOk = ok;
+                m_deployStatusMessage = ok
+                    ? tr("Connected to %1:%2 successfully.").arg(cfg.host).arg(cfg.port)
+                    : tr("Connection failed.");
+                emit deployStatusChanged();
+                appendLogLine(m_deployStatusMessage);
             }, Qt::QueuedConnection);
         } catch (const std::exception& ex) {
             const QString err = QString::fromUtf8(ex.what());
             QMetaObject::invokeMethod(this, [this, err]() {
-                appendLogLine(tr("Connection error: %1").arg(err));
+                m_deployStatusOk = false;
+                m_deployStatusMessage = tr("Connection error: %1").arg(err);
+                emit deployStatusChanged();
+                appendLogLine(m_deployStatusMessage);
             }, Qt::QueuedConnection);
         }
     });
@@ -162,7 +173,10 @@ void DashboardViewModel::startDeploy()
     }
 
     m_isSyncing = true;
+    m_deployStatusOk = true;
+    m_deployStatusMessage = tr("Deploying compressed packages to %1...").arg(m_host.trimmed());
     emit stateChanged();
+    emit deployStatusChanged();
 
     const QString outDir = m_outputDirectory;
     const auto cfg = currentServerConfig();
@@ -175,15 +189,21 @@ void DashboardViewModel::startDeploy()
 
             QMetaObject::invokeMethod(this, [this, uploaded]() {
                 m_isSyncing = false;
-                appendLogLine(tr("Deploy complete: %1 file(s) uploaded.").arg(uploaded.size()));
+                m_deployStatusOk = true;
+                m_deployStatusMessage = tr("Deploy complete: %1 file(s) uploaded.").arg(uploaded.size());
+                appendLogLine(m_deployStatusMessage);
                 emit stateChanged();
+                emit deployStatusChanged();
             }, Qt::QueuedConnection);
         } catch (const std::exception& ex) {
             const QString err = QString::fromUtf8(ex.what());
             QMetaObject::invokeMethod(this, [this, err]() {
                 m_isSyncing = false;
-                appendLogLine(tr("Deploy failed: %1").arg(err));
+                m_deployStatusOk = false;
+                m_deployStatusMessage = tr("Deploy failed: %1").arg(err);
+                appendLogLine(m_deployStatusMessage);
                 emit stateChanged();
+                emit deployStatusChanged();
             }, Qt::QueuedConnection);
         }
     });

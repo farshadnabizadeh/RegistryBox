@@ -28,6 +28,8 @@ class DashboardViewModel final : public QObject {
     Q_PROPERTY(QString username MEMBER m_username NOTIFY serverConfigChanged)
     Q_PROPERTY(QString password MEMBER m_password NOTIFY serverConfigChanged)
     Q_PROPERTY(QString remoteDirectory MEMBER m_remoteDirectory NOTIFY serverConfigChanged)
+    Q_PROPERTY(QString deployStatusMessage READ deployStatusMessage NOTIFY deployStatusChanged)
+    Q_PROPERTY(bool deployStatusOk READ deployStatusOk NOTIFY deployStatusChanged)
 
 public:
     DashboardViewModel(
@@ -46,7 +48,8 @@ public:
     double progressPercent() const { return m_progressPercent; }
     QString progressMessage() const { return m_progressMessage; }
     QString logText() const { return m_logLines.join(QLatin1Char('\n')); }
-
+    QString deployStatusMessage() const { return m_deployStatusMessage; }
+    bool deployStatusOk() const { return m_deployStatusOk; }
     Q_INVOKABLE void setSelectedManifestUrls(const QList<QUrl>& urls);
     Q_INVOKABLE void clearSelectedManifests();
     Q_INVOKABLE void browseManifestFiles();
@@ -69,11 +72,14 @@ signals:
     void progressChanged();
     void logChanged();
     void serverConfigChanged();
+    void deployStatusChanged();
 
 private:
     void enqueueProgress(const QString& message, double percent);
     void appendLogLine(const QString& line);
     void flushPendingUi();
+    QString m_deployStatusMessage;
+    bool m_deployStatusOk = true;
     Domain::RemoteServerConfig currentServerConfig() const;
 
     Application::MirrorWorkflowCoordinator& m_coordinator;
