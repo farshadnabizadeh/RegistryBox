@@ -1,0 +1,29 @@
+sudo apt update && sudo apt install -y \
+  qml6-module-qtqml-workerscript \
+  qml6-module-qtquick-controls \
+  qml6-module-qtquick-layouts \
+  qml6-module-qtquick-dialogs \
+  qml6-module-qtquick-window \
+  qml6-module-qtquick-templates \
+  libqt6sql6-sqlite
+
+
+sudo apt install -y qml6-module-qt-labs-platform
+sudo apt update && sudo apt install -y xdg-desktop-portal xdg-desktop-portal-gtk xdg-utils
+sudo apt install -y qml6-module-qt-labs-folderlistmodel thunar desktop-file-utils
+sudo update-desktop-database
+sudo apt update && sudo apt install -y \
+  qml6-module-qtqml-workerscript \
+  qml6-module-qtquick-controls \
+  qml6-module-qtquick-layouts \
+  qml6-module-qtquick-dialogs \
+  qml6-module-qtquick-window \
+  qml6-module-qtquick-templates \
+  qml6-module-qt-labs-platform \
+  qml6-module-qt-labs-folderlistmodel \
+  libqt6sql6-sqlite \
+  xdg-desktop-portal \
+  xdg-desktop-portal-gtk \
+  xdg-utils \
+  thunar \
+  desktop-file-utils && sudo update-desktop-database

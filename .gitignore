@@ -1,0 +1,58 @@
+# CMake & Build Output
+build/
+cmake-build-*/
+out/
+_deps/
+CMakeCache.txt
+CMakeFiles/
+CMakeScripts/
+Makefile
+cmake_install.cmake
+compile_commands.json
+install_manifest.txt
+
+# Compiled Binaries & Objects
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.pdb
+MyQt6App
+NpmVault
+
+# Qt / QML Generated Files
+*_autogen/
+.rcc/
+*.qmlc
+*.jsc
+*.user
+*.autosave
+.qmake.stash
+
+# App Runtime Data & Cache
+repositories/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.tgz
+*.br
+node_modules/
+package-lock.json
+
+# IDEs & Editors
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
