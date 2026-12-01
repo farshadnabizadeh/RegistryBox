@@ -13,7 +13,7 @@
 #include <QDir>
 #include <QFont>
 #include <QFontDatabase>
-#include <QGuiApplication>
+#include <QApplication>
 #include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -26,7 +26,7 @@ int main(int argc, char* argv[])
 {
     QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
 
-    QGuiApplication app(argc, argv);
+    QApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("NPM Offline Mirror & Brotli Deployer"));
     app.setWindowIcon(QIcon(QStringLiteral(":/NpmMirror/assets/icon.webp")));
 

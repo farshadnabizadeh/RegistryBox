@@ -1,24 +1,8 @@
-import Qt.labs.platform as Labs
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import QtQuick.Dialogs
 
 Item {
-    FileDialog {
-        id: manifestDialog
-        title: qsTr("Select package.json Files")
-        fileMode: FileDialog.OpenFiles
-        nameFilters: [qsTr("JSON Files (*.json)")]
-        onAccepted: dashboardViewModel.setSelectedManifestUrls(selectedFiles)
-    }
-
-    Labs.FolderDialog {
-        id: outputDirDialog
-        title: qsTr("Select Mirror Output Directory")
-        onAccepted: dashboardViewModel.setOutputDirectoryUrl(folder)
-    }
-
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 24
@@ -52,13 +36,23 @@ Item {
                     text: dashboardViewModel.selectedFilesSummary
                     color: themeManager.textPrimary
                 }
-                Button {
+                RowLayout {
                     Layout.preferredWidth: 220
                     Layout.minimumWidth: 220
                     Layout.maximumWidth: 220
-                    text: qsTr("Select package.json")
-                    enabled: !dashboardViewModel.isSyncing
-                    onClicked: manifestDialog.open()
+                    spacing: 8
+                    Button {
+                        Layout.fillWidth: true
+                        text: qsTr("Add package.json")
+                        enabled: !dashboardViewModel.isSyncing
+                        onClicked: dashboardViewModel.browseManifestFiles()
+                    }
+                    Button {
+                        Layout.preferredWidth: 64
+                        text: qsTr("Clear")
+                        enabled: !dashboardViewModel.isSyncing
+                        onClicked: dashboardViewModel.clearSelectedManifests()
+                    }
                 }
 
                 Label { text: qsTr("Output Dir:"); color: themeManager.textSecondary }
@@ -77,7 +71,7 @@ Item {
                         Layout.fillWidth: true
                         text: qsTr("Browse")
                         enabled: !dashboardViewModel.isSyncing
-                        onClicked: outputDirDialog.open()
+                        onClicked: dashboardViewModel.browseOutputDirectory()
                     }
                     Button {
                         Layout.fillWidth: true
