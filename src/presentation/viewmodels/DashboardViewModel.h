@@ -1,4 +1,3 @@
-// src/presentation/viewmodels/DashboardViewModel.h
 #pragma once
 
 #include "application/MirrorWorkflowCoordinator.h"
@@ -49,6 +48,9 @@ public:
     QString logText() const { return m_logLines.join(QLatin1Char('\n')); }
 
     Q_INVOKABLE void setSelectedManifestUrls(const QList<QUrl>& urls);
+    Q_INVOKABLE void clearSelectedManifests();
+    Q_INVOKABLE void browseManifestFiles();
+    Q_INVOKABLE void browseOutputDirectory();
     Q_INVOKABLE void setOutputDirectoryUrl(const QUrl& url);
     void setOutputDirectory(const QString& path);
     Q_INVOKABLE void openOutputDirectory() const;

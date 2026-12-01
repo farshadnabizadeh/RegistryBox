@@ -1,4 +1,3 @@
-// src/presentation/viewmodels/DashboardViewModel.cpp
 #include "presentation/viewmodels/DashboardViewModel.h"
 
 #include <QClipboard>
@@ -8,7 +7,7 @@
 #include <QMetaObject>
 #include <QUrl>
 #include <QtConcurrent>
-
+#include <QFileDialog>
 namespace NpmMirror::Presentation {
 
 DashboardViewModel::DashboardViewModel(
@@ -52,12 +51,29 @@ QString DashboardViewModel::selectedFilesSummary() const
 
 void DashboardViewModel::setSelectedManifestUrls(const QList<QUrl>& urls)
 {
-    m_selectedManifestPaths.clear();
+    int added = 0;
     for (const QUrl& url : urls) {
-        m_selectedManifestPaths.append(url.toLocalFile());
+        const QString localPath = url.toLocalFile();
+        if (!localPath.isEmpty() && !m_selectedManifestPaths.contains(localPath)) {
+            m_selectedManifestPaths.append(localPath);
+            ++added;
+        }
     }
-    appendLogLine(tr("Loaded %1 package.json file(s).").arg(m_selectedManifestPaths.size()));
-    emit stateChanged();
+    if (added > 0) {
+        appendLogLine(tr("Added %1 package.json file(s) (total: %2).")
+                          .arg(added)
+                          .arg(m_selectedManifestPaths.size()));
+        emit stateChanged();
+    }
+}
+
+void DashboardViewModel::clearSelectedManifests()
+{
+    if (!m_selectedManifestPaths.isEmpty()) {
+        m_selectedManifestPaths.clear();
+        appendLogLine(tr("Cleared selected package.json files."));
+        emit stateChanged();
+    }
 }
 
 void DashboardViewModel::setOutputDirectoryUrl(const QUrl& url)
@@ -255,6 +271,48 @@ void DashboardViewModel::flushPendingUi()
             m_logLines.removeFirst();
         }
         emit logChanged();
+    }
+}
+
+void DashboardViewModel::browseManifestFiles()
+{
+    const QStringList files = QFileDialog::getOpenFileNames(
+        nullptr,
+        tr("Select package.json Files"),
+        QDir::homePath(),
+        tr("JSON Files (*.json)"),
+        nullptr,
+        QFileDialog::DontUseNativeDialog);
+
+    if (files.isEmpty()) {
+        return;
+    }
+
+    int added = 0;
+    for (const QString& localPath : files) {
+        if (!m_selectedManifestPaths.contains(localPath)) {
+            m_selectedManifestPaths.append(localPath);
+            ++added;
+        }
+    }
+    if (added > 0) {
+        appendLogLine(tr("Added %1 package.json file(s) (total: %2).")
+                          .arg(added)
+                          .arg(m_selectedManifestPaths.size()));
+        emit stateChanged();
+    }
+}
+
+void DashboardViewModel::browseOutputDirectory()
+{
+    const QString dir = QFileDialog::getExistingDirectory(
+        nullptr,
+        tr("Select Mirror Output Directory"),
+        m_outputDirectory.isEmpty() ? QDir::homePath() : m_outputDirectory,
+        QFileDialog::ShowDirsOnly | QFileDialog::DontUseNativeDialog);
+
+    if (!dir.isEmpty()) {
+        setOutputDirectory(dir);
     }
 }
 
