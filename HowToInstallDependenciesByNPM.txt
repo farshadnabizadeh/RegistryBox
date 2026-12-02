@@ -1,0 +1,13 @@
+=== OPTION A : INSTALLING EXIST PACKAGES ===
+STEP1: 
+npm cache clean --force
+STEP2: 
+npm install --registry="http://192.168.7.43:4873" --legacy-peer-deps --no-audit --no-fund
+
+=== OPTION B : INSTALLING LATEST PACKAGES ===
+STEP1: 
+npm outdated --registry="http://192.168.7.43:4873"
+STEP2: 
+npm install react@19.1.0 react-dom@19.1.0 @types/react@19.3.3 @types/react-dom@19.3.0 tailwindcss@4.3.5 --registry="http://192.168.7.43:4873" --legacy-peer-deps --no-audit --no-fund
+
+(npm install react@19.1.0 react-dom@19.1.0 @types/react@19.3.3 @types/react-dom@19.3.0 tailwindcss@^3.4.0 --registry="http://192.168.7.43:4873" --legacy-peer-deps --no-audit --no-fund)
