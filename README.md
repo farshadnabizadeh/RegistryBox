@@ -3,7 +3,7 @@ Updated `README.md` matching your C++20 / Qt6 / QML Clean Architecture project:
 ```markdown
 # NpmVault
 
-**NpmVault** is a C++20 and Qt6/QML desktop app for building offline NPM mirrors. It resolves `package.json` dependencies, downloads tarballs in parallel, compresses them with Brotli L6, caches metadata in SQLite, and deploys archives over SFTP, built with Clean Architecture and SOLID principles.
+**RegistryBox(NpmVault)** is a C++20 and Qt6/QML desktop app for building offline NPM mirrors. It resolves `package.json` dependencies, downloads tarballs in parallel, compresses them with Brotli L6, caches metadata in SQLite, and deploys archives over SFTP, built with Clean Architecture and SOLID principles.
 
 ## Prerequisites (Ubuntu 22.04)
 
