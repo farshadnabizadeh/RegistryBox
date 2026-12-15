@@ -57,16 +57,7 @@ void PackageListModel::updatePackage(const Domain::PackageItem& updated)
         }
     }
 
-    for (int row = 0; row < m_filteredPackages.size(); ++row) {
-        if (m_filteredPackages[row].name == updated.name
-            && (m_filteredPackages[row].resolvedVersion == updated.resolvedVersion
-                || m_filteredPackages[row].requestedVersion == updated.requestedVersion)) {
-            m_filteredPackages[row] = updated;
-            const QModelIndex idx = index(row, 0);
-            emit dataChanged(idx, idx);
-            break;
-        }
-    }
+    applyFilter();
 }
 
 void PackageListModel::setFilterQuery(const QString& query)
@@ -75,18 +66,33 @@ void PackageListModel::setFilterQuery(const QString& query)
     applyFilter();
 }
 
+void PackageListModel::setStatusFilter(const QString& status)
+{
+    const QString normalized = status.trimmed().toLower();
+    m_statusFilter = normalized.isEmpty() ? QStringLiteral("all") : normalized;
+    applyFilter();
+}
+
 void PackageListModel::applyFilter()
 {
     beginResetModel();
-    if (m_filterQuery.isEmpty()) {
-        m_filteredPackages = m_allPackages;
-    } else {
-        m_filteredPackages.clear();
-        for (const auto& pkg : m_allPackages) {
-            if (pkg.name.contains(m_filterQuery, Qt::CaseInsensitive)
-                || pkg.resolvedVersion.contains(m_filterQuery, Qt::CaseInsensitive)) {
-                m_filteredPackages.append(pkg);
-            }
+    m_filteredPackages.clear();
+
+    for (const auto& pkg : m_allPackages) {
+        const QString statusStr = Domain::toString(pkg.status);
+
+        const bool matchesStatus =
+            (m_statusFilter == QStringLiteral("all"))
+            || (statusStr.compare(m_statusFilter, Qt::CaseInsensitive) == 0);
+
+        const bool matchesText =
+            m_filterQuery.isEmpty()
+            || pkg.name.contains(m_filterQuery, Qt::CaseInsensitive)
+            || pkg.resolvedVersion.contains(m_filterQuery, Qt::CaseInsensitive)
+            || statusStr.contains(m_filterQuery, Qt::CaseInsensitive);
+
+        if (matchesStatus && matchesText) {
+            m_filteredPackages.append(pkg);
         }
     }
     endResetModel();

@@ -29,6 +29,7 @@ public:
     void setPackages(QList<Domain::PackageItem> packages);
     void updatePackage(const Domain::PackageItem& updated);
     Q_INVOKABLE void setFilterQuery(const QString& query);
+    Q_INVOKABLE void setStatusFilter(const QString& status);
 
 private:
     void applyFilter();
@@ -36,6 +37,7 @@ private:
     QList<Domain::PackageItem> m_allPackages;
     QList<Domain::PackageItem> m_filteredPackages;
     QString m_filterQuery;
+    QString m_statusFilter = QStringLiteral("all");
 };
 
 } // namespace NpmMirror::Presentation

@@ -3,6 +3,8 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 Item {
+    Component.onDestruction: packageListModel.setStatusFilter("all")
+
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 24
@@ -42,10 +44,32 @@ Item {
             }
         }
 
-        TextField {
+        // Search & Status Filter Bar
+        RowLayout {
             Layout.fillWidth: true
-            placeholderText: qsTr("Search cached packages...")
-            onTextChanged: packageListModel.setFilterQuery(text)
+            spacing: 12
+
+            TextField {
+                Layout.fillWidth: true
+                placeholderText: qsTr("Search cached packages...")
+                onTextChanged: packageListModel.setFilterQuery(text)
+            }
+
+            ComboBox {
+                id: statusFilterBox
+                Layout.preferredWidth: 160
+                model: [
+                    { label: qsTr("All Statuses"), value: "all" },
+                    { label: qsTr("Completed"),    value: "completed" },
+                    { label: qsTr("Failed"),       value: "failed" },
+                    { label: qsTr("Pending"),      value: "pending" },
+                    { label: qsTr("Downloading"),  value: "downloading" },
+                    { label: qsTr("Compressing"),  value: "compressing" }
+                ]
+                textRole: "label"
+                valueRole: "value"
+                onActivated: packageListModel.setStatusFilter(currentValue)
+            }
         }
 
         ListView {
