@@ -48,6 +48,7 @@ struct PackageItem {
     QString localFilePath;
     QString compressedFilePath;
     PackageStatus status = PackageStatus::Pending;
+    QString errorLog;
 
     bool operator==(const PackageItem&) const = default;
 };

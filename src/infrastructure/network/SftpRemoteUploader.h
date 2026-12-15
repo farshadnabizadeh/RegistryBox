@@ -18,6 +18,10 @@ public:
         const Domain::RemoteServerConfig& config,
         ProgressCallback onProgress = nullptr) override;
 
+    void uploadSingleFile(
+        const QString& localFilePath,
+        const Domain::RemoteServerConfig& config) override;
+
 private:
     static QString resolveLocalPackagesDir(const QString& localDirectory);
     static std::pair<QString, QString> resolveRemoteBaseAndTarget(const QString& remoteDir);

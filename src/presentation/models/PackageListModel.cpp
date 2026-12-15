@@ -23,6 +23,7 @@ QVariant PackageListModel::data(const QModelIndex& index, int role) const
     case ResolvedVersionRole:  return pkg.resolvedVersion;
     case StatusRole:           return Domain::toString(pkg.status);
     case CompressedPathRole:   return pkg.compressedFilePath;
+    case ErrorLogRole:         return pkg.errorLog;
     default:                   return {};
     }
 }
@@ -34,7 +35,8 @@ QHash<int, QByteArray> PackageListModel::roleNames() const
         {RequestedVersionRole, "requestedVersion"},
         {ResolvedVersionRole, "resolvedVersion"},
         {StatusRole, "status"},
-        {CompressedPathRole, "compressedPath"}
+        {CompressedPathRole, "compressedPath"},
+        {ErrorLogRole, "errorLog"}
     };
 }
 
@@ -42,6 +44,29 @@ void PackageListModel::setPackages(QList<Domain::PackageItem> packages)
 {
     m_allPackages = std::move(packages);
     applyFilter();
+}
+
+void PackageListModel::updatePackage(const Domain::PackageItem& updated)
+{
+    for (int i = 0; i < m_allPackages.size(); ++i) {
+        if (m_allPackages[i].name == updated.name
+            && (m_allPackages[i].resolvedVersion == updated.resolvedVersion
+                || m_allPackages[i].requestedVersion == updated.requestedVersion)) {
+            m_allPackages[i] = updated;
+            break;
+        }
+    }
+
+    for (int row = 0; row < m_filteredPackages.size(); ++row) {
+        if (m_filteredPackages[row].name == updated.name
+            && (m_filteredPackages[row].resolvedVersion == updated.resolvedVersion
+                || m_filteredPackages[row].requestedVersion == updated.requestedVersion)) {
+            m_filteredPackages[row] = updated;
+            const QModelIndex idx = index(row, 0);
+            emit dataChanged(idx, idx);
+            break;
+        }
+    }
 }
 
 void PackageListModel::setFilterQuery(const QString& query)

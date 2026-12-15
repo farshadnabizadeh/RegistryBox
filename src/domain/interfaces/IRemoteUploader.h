@@ -19,6 +19,10 @@ public:
         const QString& localDirectory,
         const RemoteServerConfig& config,
         ProgressCallback onProgress = nullptr) = 0;
+
+    virtual void uploadSingleFile(
+        const QString& localFilePath,
+        const RemoteServerConfig& config) = 0;
 };
 
 } // namespace NpmMirror::Domain

@@ -33,6 +33,11 @@ public:
         const Domain::RemoteServerConfig& config,
         const Domain::IRemoteUploader::ProgressCallback& onProgress = nullptr);
 
+    Domain::PackageItem redeploySinglePackage(
+        const QString& name,
+        const QString& version,
+        const QString& outputDirectory);
+
 private:
     Domain::IManifestProcessor& m_manifestProcessor;
     Domain::IPackageDownloader& m_downloader;

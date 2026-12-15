@@ -16,7 +16,8 @@ public:
         RequestedVersionRole,
         ResolvedVersionRole,
         StatusRole,
-        CompressedPathRole
+        CompressedPathRole,
+        ErrorLogRole
     };
 
     explicit PackageListModel(QObject* parent = nullptr);
@@ -26,6 +27,7 @@ public:
     QHash<int, QByteArray> roleNames() const override;
 
     void setPackages(QList<Domain::PackageItem> packages);
+    void updatePackage(const Domain::PackageItem& updated);
     Q_INVOKABLE void setFilterQuery(const QString& query);
 
 private:

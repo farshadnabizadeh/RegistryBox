@@ -15,6 +15,7 @@ namespace NpmMirror::Presentation {
 class DashboardViewModel final : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool isSyncing READ isSyncing NOTIFY stateChanged)
+    Q_PROPERTY(QString redeployingPackageKey READ redeployingPackageKey NOTIFY stateChanged)
     Q_PROPERTY(bool isResetConfirming READ isResetConfirming NOTIFY stateChanged)
     Q_PROPERTY(int cachedPackagesCount READ cachedPackagesCount NOTIFY stateChanged)
     Q_PROPERTY(QString outputDirectory READ outputDirectory WRITE setOutputDirectory NOTIFY stateChanged)
@@ -41,6 +42,7 @@ public:
         QObject* parent = nullptr);
 
     bool isSyncing() const { return m_isSyncing; }
+    QString redeployingPackageKey() const { return m_redeployingPackageKey; }
     bool isResetConfirming() const { return m_isResetConfirming; }
     int cachedPackagesCount() const { return m_cachedPackagesCount; }
     QString outputDirectory() const { return m_outputDirectory; }
@@ -50,6 +52,7 @@ public:
     QString logText() const { return m_logLines.join(QLatin1Char('\n')); }
     QString deployStatusMessage() const { return m_deployStatusMessage; }
     bool deployStatusOk() const { return m_deployStatusOk; }
+
     Q_INVOKABLE void setSelectedManifestUrls(const QList<QUrl>& urls);
     Q_INVOKABLE void clearSelectedManifests();
     Q_INVOKABLE void browseManifestFiles();
@@ -61,6 +64,7 @@ public:
     Q_INVOKABLE void startSync();
     Q_INVOKABLE void testConnection();
     Q_INVOKABLE void startDeploy();
+    Q_INVOKABLE void redeployPackage(const QString& name, const QString& version);
     Q_INVOKABLE void refreshCacheList();
     Q_INVOKABLE void requestReset();
     Q_INVOKABLE void cancelReset();
@@ -78,8 +82,6 @@ private:
     void enqueueProgress(const QString& message, double percent);
     void appendLogLine(const QString& line);
     void flushPendingUi();
-    QString m_deployStatusMessage;
-    bool m_deployStatusOk = true;
     Domain::RemoteServerConfig currentServerConfig() const;
 
     Application::MirrorWorkflowCoordinator& m_coordinator;
@@ -91,6 +93,7 @@ private:
     bool m_isSyncing = false;
     bool m_isResetConfirming = false;
     int m_cachedPackagesCount = 0;
+    QString m_redeployingPackageKey;
     QString m_outputDirectory;
     QStringList m_selectedManifestPaths;
 
@@ -103,6 +106,8 @@ private:
     QString m_username;
     QString m_password;
     QString m_remoteDirectory;
+    QString m_deployStatusMessage;
+    bool m_deployStatusOk = true;
 
     std::mutex m_uiMutex;
     QString m_pendingMsg;

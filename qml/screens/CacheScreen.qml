@@ -52,33 +52,107 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
-            spacing: 6
+            spacing: 8
             model: packageListModel
 
             delegate: Rectangle {
+                id: packageCard
                 required property string name
+                required property string requestedVersion
                 required property string resolvedVersion
                 required property string status
+                required property string errorLog
+
+                readonly property bool isFailed: status === "failed"
+                readonly property string effectiveVersion:
+                    resolvedVersion.length > 0 ? resolvedVersion : requestedVersion
+                readonly property string packageKey:
+                    name + "@" + effectiveVersion
+                readonly property bool isThisRedeploying:
+                    dashboardViewModel.redeployingPackageKey === packageKey
 
                 width: ListView.view.width
-                height: 54
+                height: cardColumn.implicitHeight + 24
                 radius: 8
-                color: themeManager.cardBg
-                border.color: themeManager.cardBorder
+                color: (isFailed && headerMouseArea.containsMouse)
+                       ? themeManager.surfaceMuted
+                       : themeManager.cardBg
+                border.color: isFailed ? themeManager.accentWarning : themeManager.cardBorder
 
-                RowLayout {
-                    anchors.fill: parent
+                ColumnLayout {
+                    id: cardColumn
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
                     anchors.margins: 12
-                    Label {
+                    spacing: 8
+
+                    // Header row (clickable when failed)
+                    Item {
                         Layout.fillWidth: true
-                        text: name + "@" + resolvedVersion
-                        font.bold: true
-                        color: themeManager.textPrimary
+                        implicitHeight: headerRow.implicitHeight
+
+                        RowLayout {
+                            id: headerRow
+                            anchors.fill: parent
+                            spacing: 8
+
+                            Label {
+                                Layout.fillWidth: true
+                                text: packageCard.packageKey
+                                font.bold: true
+                                color: themeManager.textPrimary
+                            }
+
+                            Label {
+                                text: packageCard.isFailed
+                                      ? (packageCard.isThisRedeploying
+                                         ? qsTr("re-deploying...")
+                                         : qsTr("failed · Click to Re-deploy"))
+                                      : packageCard.status
+                                font.bold: packageCard.isFailed
+                                color: packageCard.status === "completed"
+                                       ? themeManager.accentSuccess
+                                       : themeManager.accentWarning
+                            }
+                        }
+
+                        MouseArea {
+                            id: headerMouseArea
+                            anchors.fill: parent
+                            enabled: packageCard.isFailed && !dashboardViewModel.isSyncing
+                            hoverEnabled: true
+                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            onClicked: {
+                                dashboardViewModel.redeployPackage(
+                                    packageCard.name,
+                                    packageCard.effectiveVersion
+                                )
+                            }
+                        }
                     }
-                    Label {
-                        text: status
-                        color: status === "completed"
-                               ? themeManager.accentSuccess : themeManager.accentWarning
+
+                    // Bottom Error Log Box for Failed Packages
+                    Rectangle {
+                        Layout.fillWidth: true
+                        visible: packageCard.isFailed && packageCard.errorLog.length > 0
+                        implicitHeight: errorText.implicitHeight + 16
+                        radius: 6
+                        color: themeManager.terminalBg
+                        border.color: themeManager.accentWarning
+
+                        TextEdit {
+                            id: errorText
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            text: packageCard.errorLog
+                            color: themeManager.accentWarning
+                            font.family: "Consolas"
+                            font.pixelSize: 11
+                            wrapMode: TextEdit.Wrap
+                            readOnly: true
+                            selectByMouse: true
+                        }
                     }
                 }
             }

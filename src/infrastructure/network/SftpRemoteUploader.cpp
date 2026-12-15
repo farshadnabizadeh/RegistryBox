@@ -133,6 +133,27 @@ QStringList SftpRemoteUploader::uploadDirectoryFiles(
     return uploaded;
 }
 
+void SftpRemoteUploader::uploadSingleFile(
+    const QString& localFilePath,
+    const Domain::RemoteServerConfig& config)
+{
+    const QFileInfo fileInfo(localFilePath);
+    if (!fileInfo.exists() || !fileInfo.isFile()) {
+        throw std::runtime_error(
+            QStringLiteral("Local file does not exist: %1").arg(localFilePath).toStdString());
+    }
+
+    const auto [remoteBaseDir, targetRemoteDir] = resolveRemoteBaseAndTarget(config.remoteDirectory);
+    Q_UNUSED(remoteBaseDir)
+
+    auto ctx = connectAndAuth(config);
+    auto sftp = openSftp(ctx->session.get());
+
+    ensureRemoteDirectory(sftp.get(), targetRemoteDir);
+    const QString remotePath = QStringLiteral("%1/%2").arg(targetRemoteDir, fileInfo.fileName());
+    uploadSingleFile(sftp.get(), localFilePath, remotePath);
+}
+
 QString SftpRemoteUploader::resolveLocalPackagesDir(const QString& localDirectory)
 {
     if (localDirectory.isEmpty()) {

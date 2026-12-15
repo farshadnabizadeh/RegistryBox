@@ -14,6 +14,11 @@ public:
 
     void initializeDatabase() override;
     void savePackageRecord(const Domain::PackageItem& package) override;
+    void updatePackageStatusAndError(
+        const QString& name,
+        const QString& version,
+        Domain::PackageStatus status,
+        const QString& errorLog = QString()) override;
     std::optional<Domain::PackageItem> getCachedPackage(
         const QString& name,
         const QString& version) override;
