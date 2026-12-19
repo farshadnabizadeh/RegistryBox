@@ -73,6 +73,7 @@ int main(int argc, char* argv[])
         uploader,
         resetService,
         packageListModel);
+    dashboardViewModel.refreshCacheList();
 
     // 4. QML Engine (declared last so it destroys first)
     QQmlApplicationEngine engine;

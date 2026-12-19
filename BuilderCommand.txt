@@ -1,1 +1,7 @@
 cmake --build build -j$(nproc) && ./build/MyQt6App
+
+
+HOST : 192.168.7.43:4873
+username : npm-upload
+password : npm-upload@Gapcom3329
+npm-upload@Gapcom3329

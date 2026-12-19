@@ -14,6 +14,11 @@ public:
 
     virtual void initializeDatabase() = 0;
     virtual void savePackageRecord(const PackageItem& package) = 0;
+    virtual void updatePackageStatusAndError(
+        const QString& name,
+        const QString& version,
+        PackageStatus status,
+        const QString& errorLog = QString()) = 0;
     virtual std::optional<PackageItem> getCachedPackage(
         const QString& name,
         const QString& version) = 0;

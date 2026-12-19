@@ -23,6 +23,7 @@ QVariant PackageListModel::data(const QModelIndex& index, int role) const
     case ResolvedVersionRole:  return pkg.resolvedVersion;
     case StatusRole:           return Domain::toString(pkg.status);
     case CompressedPathRole:   return pkg.compressedFilePath;
+    case ErrorLogRole:         return pkg.errorLog;
     default:                   return {};
     }
 }
@@ -34,7 +35,8 @@ QHash<int, QByteArray> PackageListModel::roleNames() const
         {RequestedVersionRole, "requestedVersion"},
         {ResolvedVersionRole, "resolvedVersion"},
         {StatusRole, "status"},
-        {CompressedPathRole, "compressedPath"}
+        {CompressedPathRole, "compressedPath"},
+        {ErrorLogRole, "errorLog"}
     };
 }
 
@@ -44,24 +46,53 @@ void PackageListModel::setPackages(QList<Domain::PackageItem> packages)
     applyFilter();
 }
 
+void PackageListModel::updatePackage(const Domain::PackageItem& updated)
+{
+    for (int i = 0; i < m_allPackages.size(); ++i) {
+        if (m_allPackages[i].name == updated.name
+            && (m_allPackages[i].resolvedVersion == updated.resolvedVersion
+                || m_allPackages[i].requestedVersion == updated.requestedVersion)) {
+            m_allPackages[i] = updated;
+            break;
+        }
+    }
+
+    applyFilter();
+}
+
 void PackageListModel::setFilterQuery(const QString& query)
 {
     m_filterQuery = query.trimmed();
     applyFilter();
 }
 
+void PackageListModel::setStatusFilter(const QString& status)
+{
+    const QString normalized = status.trimmed().toLower();
+    m_statusFilter = normalized.isEmpty() ? QStringLiteral("all") : normalized;
+    applyFilter();
+}
+
 void PackageListModel::applyFilter()
 {
     beginResetModel();
-    if (m_filterQuery.isEmpty()) {
-        m_filteredPackages = m_allPackages;
-    } else {
-        m_filteredPackages.clear();
-        for (const auto& pkg : m_allPackages) {
-            if (pkg.name.contains(m_filterQuery, Qt::CaseInsensitive)
-                || pkg.resolvedVersion.contains(m_filterQuery, Qt::CaseInsensitive)) {
-                m_filteredPackages.append(pkg);
-            }
+    m_filteredPackages.clear();
+
+    for (const auto& pkg : m_allPackages) {
+        const QString statusStr = Domain::toString(pkg.status);
+
+        const bool matchesStatus =
+            (m_statusFilter == QStringLiteral("all"))
+            || (statusStr.compare(m_statusFilter, Qt::CaseInsensitive) == 0);
+
+        const bool matchesText =
+            m_filterQuery.isEmpty()
+            || pkg.name.contains(m_filterQuery, Qt::CaseInsensitive)
+            || pkg.resolvedVersion.contains(m_filterQuery, Qt::CaseInsensitive)
+            || statusStr.contains(m_filterQuery, Qt::CaseInsensitive);
+
+        if (matchesStatus && matchesText) {
+            m_filteredPackages.append(pkg);
         }
     }
     endResetModel();

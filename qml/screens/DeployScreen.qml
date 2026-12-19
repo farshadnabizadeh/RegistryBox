@@ -122,7 +122,7 @@ Item {
             }
         }
 
-        // Upload Progress & Logs
+        // Upload Progress & General Logs
         Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -152,6 +152,122 @@ Item {
                         font.family: "Consolas"
                         font.pixelSize: 12
                         background: null
+                    }
+                }
+            }
+        }
+
+        // Failed Packages & Bottom Error Logs
+        ScrollView {
+            id: failedScroll
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.min(failedColumn.implicitHeight, 220)
+            visible: failedColumn.implicitHeight > 0
+            clip: true
+
+            Column {
+                id: failedColumn
+                width: failedScroll.availableWidth
+                spacing: 8
+
+                Repeater {
+                    model: packageListModel
+
+                    delegate: Rectangle {
+                        id: failedDeployCard
+                        required property string name
+                        required property string requestedVersion
+                        required property string resolvedVersion
+                        required property string status
+                        required property string errorLog
+
+                        readonly property string effectiveVersion:
+                            resolvedVersion.length > 0 ? resolvedVersion : requestedVersion
+                        readonly property string packageKey:
+                            name + "@" + effectiveVersion
+                        readonly property bool isThisRedeploying:
+                            dashboardViewModel.redeployingPackageKey === packageKey
+
+                        visible: status === "failed"
+                        width: failedColumn.width
+                        height: visible ? (failedCol.implicitHeight + 20) : 0
+                        radius: 8
+                        color: failedHeaderMouse.containsMouse
+                               ? themeManager.surfaceMuted
+                               : themeManager.cardBg
+                        border.color: themeManager.accentWarning
+
+                        ColumnLayout {
+                            id: failedCol
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: 10
+                            spacing: 6
+
+                            Item {
+                                Layout.fillWidth: true
+                                implicitHeight: failedHeader.implicitHeight
+
+                                RowLayout {
+                                    id: failedHeader
+                                    anchors.fill: parent
+                                    spacing: 8
+
+                                    Label {
+                                        Layout.fillWidth: true
+                                        text: failedDeployCard.packageKey
+                                        font.bold: true
+                                        color: themeManager.textPrimary
+                                    }
+
+                                    Label {
+                                        text: failedDeployCard.isThisRedeploying
+                                              ? qsTr("re-deploying...")
+                                              : qsTr("Failed · Click to Re-deploy")
+                                        font.bold: true
+                                        color: themeManager.accentWarning
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: failedHeaderMouse
+                                    anchors.fill: parent
+                                    enabled: !dashboardViewModel.isSyncing
+                                    hoverEnabled: true
+                                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    onClicked: {
+                                        dashboardViewModel.redeployPackage(
+                                            failedDeployCard.name,
+                                            failedDeployCard.effectiveVersion
+                                        )
+                                    }
+                                }
+                            }
+
+                            // Error Log Box at the Bottom of Failed Package
+                            Rectangle {
+                                Layout.fillWidth: true
+                                visible: failedDeployCard.errorLog.length > 0
+                                implicitHeight: deployErrorText.implicitHeight + 14
+                                radius: 6
+                                color: themeManager.terminalBg
+                                border.color: themeManager.accentWarning
+
+                                TextEdit {
+                                    id: deployErrorText
+                                    anchors.fill: parent
+                                    anchors.margins: 7
+                                    text: failedDeployCard.errorLog
+                                    color: themeManager.accentWarning
+                                    font.family: "Consolas"
+                                    font.pixelSize: 11
+                                    wrapMode: TextEdit.Wrap
+                                    readOnly: true
+                                    selectByMouse: true
+                                }
+                            }
+                        }
                     }
                 }
             }

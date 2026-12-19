@@ -62,7 +62,8 @@ Domain::PackageItem SqlitePackageRepository::mapRowToPackage(const QSqlQuery& qu
         .tarballUrl = query.value(3).toString(),
         .localFilePath = query.value(4).toString(),
         .compressedFilePath = query.value(5).toString(),
-        .status = Domain::packageStatusFromString(query.value(6).toString())
+        .status = Domain::packageStatusFromString(query.value(6).toString()),
+        .errorLog = query.value(7).toString()
     };
 }
 
@@ -80,9 +81,14 @@ void SqlitePackageRepository::initializeDatabase()
             "  localFilePath TEXT,"
             "  compressedFilePath TEXT,"
             "  status TEXT,"
+            "  errorLog TEXT DEFAULT '',"
             "  UNIQUE(name, resolvedVersion)"
             ")"));
         execOrThrow(q, QStringLiteral("Create packages table"));
+
+        // Safe migration for existing databases created before errorLog existed
+        QSqlQuery alterQuery(db);
+        alterQuery.exec(QStringLiteral("ALTER TABLE packages ADD COLUMN errorLog TEXT DEFAULT ''"));
 
         q.prepare(QStringLiteral(
             "CREATE TABLE IF NOT EXISTS serverConfigs ("
@@ -104,8 +110,8 @@ void SqlitePackageRepository::savePackageRecord(const Domain::PackageItem& packa
         q.prepare(QStringLiteral(
             "INSERT OR REPLACE INTO packages ("
             "  name, requestedVersion, resolvedVersion, tarballUrl,"
-            "  localFilePath, compressedFilePath, status"
-            ") VALUES (?, ?, ?, ?, ?, ?, ?)"));
+            "  localFilePath, compressedFilePath, status, errorLog"
+            ") VALUES (?, ?, ?, ?, ?, ?, ?, ?)"));
         q.addBindValue(package.name);
         q.addBindValue(package.requestedVersion);
         q.addBindValue(package.resolvedVersion);
@@ -113,7 +119,27 @@ void SqlitePackageRepository::savePackageRecord(const Domain::PackageItem& packa
         q.addBindValue(package.localFilePath);
         q.addBindValue(package.compressedFilePath);
         q.addBindValue(Domain::toString(package.status));
+        q.addBindValue(package.errorLog);
         execOrThrow(q, QStringLiteral("Save package record"));
+    });
+}
+
+void SqlitePackageRepository::updatePackageStatusAndError(
+    const QString& name,
+    const QString& version,
+    Domain::PackageStatus status,
+    const QString& errorLog)
+{
+    withConnection([&](QSqlDatabase& db) {
+        QSqlQuery q(db);
+        q.prepare(QStringLiteral(
+            "UPDATE packages SET status = ?, errorLog = ? "
+            "WHERE name = ? AND resolvedVersion = ?"));
+        q.addBindValue(Domain::toString(status));
+        q.addBindValue(errorLog);
+        q.addBindValue(name);
+        q.addBindValue(version);
+        execOrThrow(q, QStringLiteral("Update package status and error"));
     });
 }
 
@@ -125,7 +151,7 @@ std::optional<Domain::PackageItem> SqlitePackageRepository::getCachedPackage(
         QSqlQuery q(db);
         q.prepare(QStringLiteral(
             "SELECT name, requestedVersion, resolvedVersion, tarballUrl,"
-            "       localFilePath, compressedFilePath, status "
+            "       localFilePath, compressedFilePath, status, errorLog "
             "FROM packages "
             "WHERE name = ? AND resolvedVersion = ? AND status = 'completed'"));
         q.addBindValue(name);
@@ -151,7 +177,7 @@ QList<Domain::PackageItem> SqlitePackageRepository::getAllPackages()
         QSqlQuery q(db);
         q.prepare(QStringLiteral(
             "SELECT name, requestedVersion, resolvedVersion, tarballUrl,"
-            "       localFilePath, compressedFilePath, status "
+            "       localFilePath, compressedFilePath, status, errorLog "
             "FROM packages ORDER BY id DESC"));
         execOrThrow(q, QStringLiteral("Get all packages"));
 

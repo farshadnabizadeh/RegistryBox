@@ -3,11 +3,12 @@
 #include <QClipboard>
 #include <QDesktopServices>
 #include <QDir>
+#include <QFileDialog>
 #include <QGuiApplication>
 #include <QMetaObject>
 #include <QUrl>
 #include <QtConcurrent>
-#include <QFileDialog>
+
 namespace NpmMirror::Presentation {
 
 DashboardViewModel::DashboardViewModel(
@@ -120,7 +121,7 @@ void DashboardViewModel::startSync()
 
             QMetaObject::invokeMethod(this, [this, generated]() {
                 m_isSyncing = false;
-                m_cachedPackagesCount = m_repository.getPackageCount();
+                refreshCacheList();
                 appendLogLine(tr("Generated %1 updated manifest(s).").arg(generated.size()));
                 emit stateChanged();
             }, Qt::QueuedConnection);
@@ -128,6 +129,7 @@ void DashboardViewModel::startSync()
             const QString err = QString::fromUtf8(ex.what());
             QMetaObject::invokeMethod(this, [this, err]() {
                 m_isSyncing = false;
+                refreshCacheList();
                 appendLogLine(tr("Sync failed: %1").arg(err));
                 emit stateChanged();
             }, Qt::QueuedConnection);
@@ -206,6 +208,53 @@ void DashboardViewModel::startDeploy()
                 emit deployStatusChanged();
             }, Qt::QueuedConnection);
         }
+    });
+}
+
+void DashboardViewModel::redeployPackage(const QString& name, const QString& version)
+{
+    if (m_isSyncing || name.isEmpty()) {
+        return;
+    }
+
+    m_isSyncing = true;
+    m_deployStatusOk = true;
+    m_deployStatusMessage = tr("Re-deploying %1@%2...").arg(name, version);
+    m_redeployingPackageKey = QStringLiteral("%1@%2").arg(name, version);
+    appendLogLine(m_deployStatusMessage);
+    emit stateChanged();
+    emit deployStatusChanged();
+
+    const QString outDir = m_outputDirectory;
+    const auto cfg = currentServerConfig();
+
+    (void)QtConcurrent::run([this, name, version, outDir, cfg]() {
+        if (!cfg.host.isEmpty()) {
+            m_repository.saveServerConfig(cfg);
+        }
+
+        const Domain::PackageItem result = m_coordinator.redeploySinglePackage(name, version, outDir);
+
+        QMetaObject::invokeMethod(this, [this, result]() {
+            m_isSyncing = false;
+            m_redeployingPackageKey.clear();
+            m_packageListModel.updatePackage(result);
+            m_cachedPackagesCount = m_repository.getPackageCount();
+
+            if (result.status == Domain::PackageStatus::Completed) {
+                m_deployStatusOk = true;
+                m_deployStatusMessage = tr("Re-deployed %1@%2 successfully.")
+                    .arg(result.name, result.resolvedVersion);
+            } else {
+                m_deployStatusOk = false;
+                m_deployStatusMessage = tr("Re-deploy failed for %1@%2: %3")
+                    .arg(result.name, result.resolvedVersion, result.errorLog);
+            }
+
+            appendLogLine(m_deployStatusMessage);
+            emit stateChanged();
+            emit deployStatusChanged();
+        }, Qt::QueuedConnection);
     });
 }
 
